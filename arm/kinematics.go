@@ -48,15 +48,18 @@ func buildSVAModel(name string, speedDegs, accelDegs float64) (referenceframe.Mo
 			MaxAcceleration: ptr(accelDegs),
 		}
 	}
-	patched, err := referenceframe.SetJointLimits(&cfg, limits)
-	if err != nil {
-		return nil, fmt.Errorf("applying joint limits: %w", err)
-	}
-	model, err := patched.ParseConfig(name)
+	model, err := cfg.ParseConfig(name)
 	if err != nil {
 		return nil, fmt.Errorf("building kinematic model: %w", err)
 	}
-	return model, nil
+	simple, ok := model.(*referenceframe.SimpleModel)
+	if !ok {
+		return nil, fmt.Errorf("kinematic model is %T, want *referenceframe.SimpleModel", model)
+	}
+	if err := simple.NarrowJointLimits(limits); err != nil {
+		return nil, fmt.Errorf("applying joint limits: %w", err)
+	}
+	return simple, nil
 }
 
 // moduleRoot returns the directory data files are shipped under. Candidates,
